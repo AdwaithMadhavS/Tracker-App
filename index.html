@@ -1,0 +1,1909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>HABIT.OS // Daily Discipline & Streak Tracker</title>
+
+    <!-- PWA & Mobile Homescreen Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="HABIT.OS">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#F5F2EB">
+
+    <!-- Strict 3-Color Geometric SVG App Icon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%2300FF66' stroke='%23000000' stroke-width='10'/><path d='M25 52 L42 69 L75 32' fill='none' stroke='%23000000' stroke-width='12' stroke-linecap='square'/></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%2300FF66' stroke='%23000000' stroke-width='10'/><path d='M25 52 L42 69 L75 32' fill='none' stroke='%23000000' stroke-width='12' stroke-linecap='square'/></svg>">
+
+    <!-- Google Fonts: Manrope & Space Mono ONLY -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Manrope', 'sans-serif'],
+                        mono: ['Space Mono', 'monospace'],
+                    },
+                    colors: {
+                        cream: '#F5F2EB',
+                        surface: '#FDFBF7',
+                        neon: '#00FF66',
+                        ink: '#000000',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Tone.js for Tactile Audio Feedback -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #F5F2EB;
+            color: #000000;
+            font-family: 'Manrope', sans-serif;
+            overscroll-behavior-y: none;
+        }
+        /* Strict Neo-Brutalist Borders & Shadows (3-Color Palette Only) */
+        .nb-border {
+            border: 3px solid #000000;
+        }
+        .nb-border-sm {
+            border: 2px solid #000000;
+        }
+        .nb-shadow {
+            box-shadow: 5px 5px 0px #000000;
+        }
+        .nb-shadow-sm {
+            box-shadow: 3px 3px 0px #000000;
+        }
+
+        /* Physical Press Interaction for Buttons & Checkboxes */
+        .nb-press {
+            border: 3px solid #000000;
+            box-shadow: 5px 5px 0px #000000;
+            transition: transform 0.1s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.1s cubic-bezier(0.2, 0, 0, 1), background-color 0.1s ease;
+        }
+        .nb-press:hover,
+        .nb-press:active {
+            transform: translate(5px, 5px);
+            box-shadow: 0px 0px 0px #000000;
+        }
+
+        .nb-press-sm {
+            border: 2px solid #000000;
+            box-shadow: 3px 3px 0px #000000;
+            transition: transform 0.1s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.1s cubic-bezier(0.2, 0, 0, 1), background-color 0.1s ease;
+        }
+        .nb-press-sm:hover,
+        .nb-press-sm:active {
+            transform: translate(3px, 3px);
+            box-shadow: 0px 0px 0px #000000;
+        }
+
+        /* Hatched Pattern for Excused / Rest Days (Pure Black + Warm Cream Only) */
+        .nb-hatched {
+            background-color: #FDFBF7;
+            background-image: repeating-linear-gradient(
+                -45deg,
+                #000000,
+                #000000 2px,
+                #FDFBF7 2px,
+                #FDFBF7 7px
+            );
+        }
+
+        .nb-hatched-neon {
+            background-color: #00FF66;
+            background-image: repeating-linear-gradient(
+                -45deg,
+                #000000,
+                #000000 2px,
+                #00FF66 2px,
+                #00FF66 8px
+            );
+        }
+
+        /* Hide scrollbars cleanly on mobile filter strips */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Safe area bottom padding for mobile PWA */
+        .pb-safe {
+            padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+        }
+        .nav-safe {
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+    </style>
+</head>
+<body class="bg-cream text-ink min-h-screen selection:bg-neon selection:text-ink">
+
+    <!-- Strict 3-Color Geometric Particle Canvas -->
+    <canvas id="particle-canvas" class="fixed inset-0 pointer-events-none z-50 w-full h-full"></canvas>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 w-11/12 max-w-md pointer-events-none"></div>
+
+    <!-- Main Application Shell -->
+    <div class="max-w-xl mx-auto min-h-screen flex flex-col relative pb-safe">
+
+        <!-- Top Bar -->
+        <header class="sticky top-0 z-30 bg-cream border-b-[3px] border-ink px-4 py-3.5">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                    <!-- Geometric Brand Block -->
+                    <div class="w-10 h-10 bg-neon nb-border nb-shadow-sm flex items-center justify-center flex-shrink-0">
+                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="3" stroke-linecap="square">
+                            <path d="M13 2L4 14H12L11 22L20 10H12L13 2Z" fill="#000000"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="font-extrabold text-xl tracking-tight leading-none uppercase">HABIT.OS</h1>
+                            <span id="header-rank-badge" class="font-mono text-[10px] font-bold uppercase px-2 py-0.5 bg-neon nb-border-sm">RANK: SPARK</span>
+                        </div>
+                        <p id="header-date-text" class="font-mono text-xs font-bold mt-1 uppercase">LOADING DATE...</p>
+                    </div>
+                </div>
+
+                <!-- Right Controls: Sound & Backup Trigger -->
+                <div class="flex items-center gap-2">
+                    <button onclick="toggleSound()" id="sound-btn" title="Toggle Audio Feedback" class="w-10 h-10 bg-surface nb-press-sm flex items-center justify-center">
+                        <svg id="sound-svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2.5" stroke-linecap="square">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#000000"/>
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                        </svg>
+                    </button>
+                    <button onclick="openDataModal()" title="Backup & Data" class="px-3 h-10 bg-surface nb-press-sm font-mono text-xs font-bold uppercase flex items-center gap-1.5">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2.5" stroke-linecap="square">
+                            <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/>
+                        </svg>
+                        <span>DATA</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ==================== TAB 1: TODAY VIEW ==================== -->
+        <main id="view-today" class="flex-1 px-4 pt-5 space-y-6">
+
+            <!-- 7-Day Date Strip -->
+            <section>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-mono text-xs font-bold uppercase tracking-wider">7-DAY LOG WINDOW</span>
+                    <button id="return-today-btn" onclick="selectDate(getTodayStr())" class="hidden font-mono text-xs font-bold uppercase px-2 py-0.5 bg-neon nb-press-sm">
+                        RETURN TO TODAY
+                    </button>
+                </div>
+                <div id="week-strip-grid" class="grid grid-cols-7 gap-1.5">
+                    <!-- Injected via JS -->
+                </div>
+            </section>
+
+            <!-- Typographic Daily Momentum Banner -->
+            <section class="bg-surface nb-border nb-shadow p-4">
+                <div class="flex items-end justify-between gap-4">
+                    <div>
+                        <div class="font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-2">
+                            <span id="momentum-date-tag" class="px-1.5 py-0.5 bg-ink text-surface">TODAY</span>
+                            <span id="momentum-top-streak">TOP STREAK: 0D</span>
+                        </div>
+                        <h2 id="momentum-headline" class="text-2xl sm:text-3xl font-extrabold uppercase tracking-tight mt-2 leading-none">
+                            EXECUTE YOUR QUOTA.
+                        </h2>
+                    </div>
+                    <div class="text-right flex-shrink-0">
+                        <div id="momentum-pct" class="font-mono text-3xl sm:text-4xl font-bold leading-none">0%</div>
+                        <div id="momentum-fraction" class="font-mono text-[11px] font-bold uppercase mt-1">0/0 DONE</div>
+                    </div>
+                </div>
+
+                <!-- Brutalist Segmented Progress Bar -->
+                <div class="w-full h-5 bg-cream nb-border-sm mt-4 p-0.5">
+                    <div id="momentum-bar-fill" class="h-full bg-neon transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </section>
+
+            <!-- Action Header & Priority Filter Strip -->
+            <section class="space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-baseline gap-2">
+                        <h3 class="text-lg font-extrabold uppercase tracking-tight">DAILY TASKS</h3>
+                        <span id="task-count-label" class="font-mono text-xs font-bold px-2 py-0.5 bg-surface nb-border-sm">0</span>
+                    </div>
+                    <button onclick="openHabitModal()" class="px-4 py-2.5 bg-neon text-ink font-mono text-xs font-bold uppercase nb-press flex items-center gap-2">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="3" stroke-linecap="square">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                        <span>NEW TASK</span>
+                    </button>
+                </div>
+
+                <!-- Filter Pills -->
+                <div id="filter-strip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1.5">
+                    <!-- Injected via JS -->
+                </div>
+            </section>
+
+            <!-- Habit Checklist Stack -->
+            <section id="habit-list-stack" class="space-y-4">
+                <!-- Injected via JS -->
+            </section>
+
+            <!-- Visual Streak Bonus Rank Legend -->
+            <section class="pt-4 border-t-[3px] border-ink">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="font-mono text-xs font-bold uppercase tracking-wider">STREAK BONUS RANKS</span>
+                    <span class="font-mono text-[11px] font-bold uppercase">WEEKLY EXCEPTIONS PRESERVE STREAKS</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="bg-surface nb-border-sm p-2.5 flex items-center gap-2.5">
+                        <div class="w-8 h-8 bg-neon nb-border-sm flex items-center justify-center flex-shrink-0">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="#000000"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9"/></svg>
+                        </div>
+                        <div>
+                            <div class="font-mono text-xs font-bold uppercase">SPARK</div>
+                            <div class="font-mono text-[10px]">3+ DAYS</div>
+                        </div>
+                    </div>
+                    <div class="bg-surface nb-border-sm p-2.5 flex items-center gap-2.5">
+                        <div class="w-8 h-8 bg-neon nb-border-sm flex items-center justify-center flex-shrink-0">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="#000000"><path d="M13 2L4 14h8l-1 8 9-12h-8l1-8z"/></svg>
+                        </div>
+                        <div>
+                            <div class="font-mono text-xs font-bold uppercase">SURGE</div>
+                            <div class="font-mono text-[10px]">7+ DAYS</div>
+                        </div>
+                    </div>
+                    <div class="bg-surface nb-border-sm p-2.5 flex items-center gap-2.5">
+                        <div class="w-8 h-8 bg-neon nb-border-sm flex items-center justify-center flex-shrink-0">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="#000000"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5"/></svg>
+                        </div>
+                        <div>
+                            <div class="font-mono text-xs font-bold uppercase">OVERDRIVE</div>
+                            <div class="font-mono text-[10px]">14+ DAYS</div>
+                        </div>
+                    </div>
+                    <div class="bg-surface nb-border-sm p-2.5 flex items-center gap-2.5">
+                        <div class="w-8 h-8 bg-neon nb-border-sm flex items-center justify-center flex-shrink-0">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="#000000"><path d="M2 19h20v3H2v-3zM2 7l5 5 5-7 5 7 5-5v10H2V7z"/></svg>
+                        </div>
+                        <div>
+                            <div class="font-mono text-xs font-bold uppercase">APEX</div>
+                            <div class="font-mono text-[10px]">30+ DAYS</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- ==================== TAB 2: CALENDAR VIEW ==================== -->
+        <main id="view-calendar" class="hidden flex-1 px-4 pt-5 space-y-6">
+
+            <!-- Habit Selector Strip -->
+            <section class="space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="font-mono text-xs font-bold uppercase tracking-wider">INSPECT SPECIFIC TASK</span>
+                    <span id="calendar-target-pill" class="font-mono text-xs font-bold px-2 py-0.5 bg-neon nb-border-sm">TARGET: 7/7 WK</span>
+                </div>
+                <div id="calendar-habit-selector" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1.5">
+                    <!-- Injected via JS -->
+                </div>
+            </section>
+
+            <!-- Monthly Calendar Matrix -->
+            <section class="bg-surface nb-border nb-shadow p-4">
+                <div class="flex items-center justify-between mb-4 pb-3 border-b-[2px] border-ink">
+                    <div>
+                        <h3 id="calendar-month-heading" class="text-xl font-extrabold uppercase tracking-tight">OCTOBER 2026</h3>
+                        <p class="font-mono text-[11px] mt-0.5">TAP ANY PAST OR CURRENT DATE TO TOGGLE CHECK-IN</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="shiftCalendarMonth(-1)" class="w-9 h-9 bg-cream nb-press-sm flex items-center justify-center">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="3" stroke-linecap="square"><path d="M15 18l-6-6 6-6"/></svg>
+                        </button>
+                        <button onclick="resetCalendarMonth()" class="px-2.5 h-9 bg-cream nb-press-sm font-mono text-xs font-bold uppercase">
+                            NOW
+                        </button>
+                        <button onclick="shiftCalendarMonth(1)" class="w-9 h-9 bg-cream nb-press-sm flex items-center justify-center">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="3" stroke-linecap="square"><path d="M9 18l6-6-6-6"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Weekday Headers -->
+                <div class="grid grid-cols-7 gap-1.5 text-center font-mono text-xs font-bold uppercase mb-2">
+                    <div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div><div>SUN</div>
+                </div>
+
+                <!-- Days Grid -->
+                <div id="calendar-grid" class="grid grid-cols-7 gap-1.5">
+                    <!-- Injected via JS -->
+                </div>
+
+                <!-- Strict 3-Color Calendar Legend -->
+                <div class="mt-4 pt-3 border-t-[2px] border-ink flex flex-wrap items-center justify-between gap-3 font-mono text-[11px] font-bold uppercase">
+                    <div class="flex items-center gap-2">
+                        <span class="w-4 h-4 bg-neon nb-border-sm inline-block"></span>
+                        <span>COMPLETED</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-4 h-4 nb-hatched nb-border-sm inline-block"></span>
+                        <span>EXCUSED / REST BUFFER</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-4 h-4 bg-surface nb-border-sm inline-block"></span>
+                        <span>UNLOGGED / MISSED</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Selected Habit Calendar Summary Strip -->
+            <section class="grid grid-cols-3 gap-3">
+                <div class="bg-surface nb-border nb-shadow-sm p-3">
+                    <div class="font-mono text-[10px] font-bold uppercase">MONTH CHECK-INS</div>
+                    <div id="cal-metric-done" class="font-mono text-2xl font-bold mt-1">0D</div>
+                </div>
+                <div class="bg-surface nb-border nb-shadow-sm p-3">
+                    <div class="font-mono text-[10px] font-bold uppercase">EXCUSED REST DAYS</div>
+                    <div id="cal-metric-excused" class="font-mono text-2xl font-bold mt-1">0D</div>
+                </div>
+                <div class="bg-neon nb-border nb-shadow-sm p-3">
+                    <div class="font-mono text-[10px] font-bold uppercase">ACTIVE STREAK</div>
+                    <div id="cal-metric-streak" class="font-mono text-2xl font-bold mt-1">0D</div>
+                </div>
+            </section>
+
+            <!-- 12-Week Consistency Matrix -->
+            <section class="bg-surface nb-border nb-shadow p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h4 class="font-extrabold text-sm uppercase">84-DAY CONSISTENCY MATRIX</h4>
+                        <p class="font-mono text-[11px]">SOLID GREEN = DONE // STRIPED = EXCUSED REST DAY</p>
+                    </div>
+                </div>
+                <div id="heatmap-strip" class="grid grid-flow-col grid-rows-7 gap-1.5 overflow-x-auto no-scrollbar py-1">
+                    <!-- Injected via JS -->
+                </div>
+            </section>
+        </main>
+
+        <!-- ==================== TAB 3: STATISTICS VIEW ==================== -->
+        <main id="view-stats" class="hidden flex-1 px-4 pt-5 space-y-6">
+
+            <!-- High-Contrast Typographic Metrics Banner -->
+            <section class="bg-surface nb-border nb-shadow p-4 space-y-4">
+                <div class="flex items-center justify-between border-b-[2px] border-ink pb-3">
+                    <div>
+                        <span class="font-mono text-xs font-bold uppercase">30-DAY TARGET ADHERENCE</span>
+                        <h2 id="stats-adherence-score" class="font-mono text-4xl font-bold mt-0.5">0%</h2>
+                    </div>
+                    <div class="text-right">
+                        <span class="font-mono text-xs font-bold uppercase">ALL-TIME RECORD</span>
+                        <div id="stats-alltime-streak" class="font-mono text-3xl font-bold px-2.5 py-0.5 bg-neon nb-border-sm inline-block mt-1">0D</div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-3 font-mono">
+                    <div>
+                        <div class="text-[10px] font-bold uppercase">TOTAL CHECK-INS</div>
+                        <div id="stats-total-checkins" class="text-xl font-bold mt-0.5">0</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-bold uppercase">ACTIVE STREAKS</div>
+                        <div id="stats-active-streaks" class="text-xl font-bold mt-0.5">0</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-bold uppercase">REST DAYS USED (7D)</div>
+                        <div id="stats-rest-used" class="text-xl font-bold mt-0.5">0</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Weekly Quota & Exception Adherence Per Task -->
+            <section class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-base font-extrabold uppercase tracking-tight">THIS WEEK'S QUOTA & EXCEPTION STATUS</h3>
+                    <span class="font-mono text-[11px] font-bold uppercase">MON - SUN WINDOW</span>
+                </div>
+                <div id="stats-weekly-quota-list" class="space-y-3">
+                    <!-- Injected via JS -->
+                </div>
+            </section>
+
+            <!-- Priority Tag Discipline Breakdown -->
+            <section class="bg-surface nb-border nb-shadow p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-extrabold uppercase">COMPLETION BY PRIORITY TAG (30D)</h3>
+                    <span class="font-mono text-[11px] font-bold">TARGET-ADJUSTED</span>
+                </div>
+                <div id="stats-priority-bars" class="space-y-3">
+                    <!-- Injected via JS -->
+                </div>
+            </section>
+
+            <!-- Day-of-Week Output Bar Chart -->
+            <section class="bg-surface nb-border nb-shadow p-4">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-sm font-extrabold uppercase">DAY-OF-WEEK OUTPUT</h3>
+                        <p class="font-mono text-[11px]">TOTAL COMPLETIONS LOGGED PER WEEKDAY</p>
+                    </div>
+                    <span id="stats-peak-day" class="font-mono text-xs font-bold px-2 py-0.5 bg-neon nb-border-sm">PEAK: MON</span>
+                </div>
+                <div id="stats-dow-bars" class="grid grid-cols-7 gap-2 items-end h-36 pt-4 px-1">
+                    <!-- Injected via JS -->
+                </div>
+            </section>
+        </main>
+
+        <!-- Streamlined 3-Tab Bottom Navigation Bar -->
+        <nav class="fixed bottom-0 left-0 right-0 z-30 bg-cream border-t-[3px] border-ink nav-safe">
+            <div class="max-w-xl mx-auto grid grid-cols-3 gap-2 px-3 py-2">
+                <button onclick="switchTab('today')" id="tab-btn-today" class="py-2.5 px-3 font-mono text-xs font-bold uppercase flex items-center justify-center gap-2 bg-neon nb-press-sm">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="3" stroke-linecap="square">
+                        <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                    <span>TODAY</span>
+                </button>
+                <button onclick="switchTab('calendar')" id="tab-btn-calendar" class="py-2.5 px-3 font-mono text-xs font-bold uppercase flex items-center justify-center gap-2 bg-surface nb-press-sm">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2.5" stroke-linecap="square">
+                        <rect x="3" y="4" width="18" height="18"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                    </svg>
+                    <span>CALENDAR</span>
+                </button>
+                <button onclick="switchTab('stats')" id="tab-btn-stats" class="py-2.5 px-3 font-mono text-xs font-bold uppercase flex items-center justify-center gap-2 bg-surface nb-press-sm">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2.5" stroke-linecap="square">
+                        <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+                    </svg>
+                    <span>STATS</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- ==================== MODAL 1: CREATE / EDIT TASK WITH WEEKLY EXCEPTIONS ==================== -->
+    <div id="habit-modal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-ink/80 p-0 sm:p-4">
+        <div class="bg-surface w-full max-w-md nb-border nb-shadow p-5 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b-[3px] border-ink">
+                <h3 id="habit-modal-heading" class="text-lg font-extrabold uppercase tracking-tight">NEW DAILY TASK</h3>
+                <button onclick="closeHabitModal()" class="w-9 h-9 bg-cream nb-press-sm flex items-center justify-center font-mono font-bold text-base">
+                    X
+                </button>
+            </div>
+
+            <form id="habit-form" onsubmit="saveHabitForm(event)" class="space-y-4">
+                <input type="hidden" id="habit-id-input">
+
+                <!-- Task Name -->
+                <div>
+                    <label class="font-mono text-xs font-bold uppercase block mb-1.5">TASK NAME *</label>
+                    <input type="text" id="habit-title-input" required placeholder="e.g., Heavy Strength Training at Gym" class="w-full h-11 px-3 bg-cream nb-border-sm font-sans text-sm font-bold focus:outline-none focus:bg-neon/20">
+                </div>
+
+                <!-- Weekly Target / Rest-Day Exception Selector -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="font-mono text-xs font-bold uppercase">WEEKLY FREQUENCY & EXCEPTION RULE</label>
+                        <span id="target-helper-pill" class="font-mono text-[10px] font-bold px-2 py-0.5 bg-neon nb-border-sm">1 REST DAY / WK ALLOWED</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2 mb-2">
+                        <button type="button" onclick="selectTargetDays(7)" id="target-btn-7" class="py-2 px-1 font-mono text-xs font-bold uppercase nb-press-sm bg-cream">
+                            <div>7/7 WK</div>
+                            <div class="text-[9px]">DAILY</div>
+                        </button>
+                        <button type="button" onclick="selectTargetDays(6)" id="target-btn-6" class="py-2 px-1 font-mono text-xs font-bold uppercase nb-press-sm bg-neon">
+                            <div>6/7 WK</div>
+                            <div class="text-[9px]">1 REST</div>
+                        </button>
+                        <button type="button" onclick="selectTargetDays(5)" id="target-btn-5" class="py-2 px-1 font-mono text-xs font-bold uppercase nb-press-sm bg-cream">
+                            <div>5/7 WK</div>
+                            <div class="text-[9px]">2 REST</div>
+                        </button>
+                        <button type="button" onclick="selectTargetDays(4)" id="target-btn-4" class="py-2 px-1 font-mono text-xs font-bold uppercase nb-press-sm bg-cream">
+                            <div>4/7 WK</div>
+                            <div class="text-[9px]">3 REST</div>
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between bg-cream nb-border-sm px-3 py-2">
+                        <span class="font-mono text-[11px] font-bold uppercase">CUSTOM WEEKLY TARGET (1 TO 7 DAYS):</span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="stepTargetDays(-1)" class="w-7 h-7 bg-surface nb-border-sm font-mono font-bold text-sm">-</button>
+                            <input type="number" id="habit-target-input" min="1" max="7" value="6" readonly class="w-9 h-7 text-center bg-neon nb-border-sm font-mono text-xs font-bold">
+                            <button type="button" onclick="stepTargetDays(1)" class="w-7 h-7 bg-surface nb-border-sm font-mono font-bold text-sm">+</button>
+                        </div>
+                    </div>
+                    <p id="exception-rule-desc" class="font-mono text-[11px] mt-1.5 leading-snug">
+                        RULE: Complete 6 out of 7 days per week. Taking 1 rest day per week will NOT break your streak.
+                    </p>
+                </div>
+
+                <!-- Priority Tag Selector -->
+                <div>
+                    <label class="font-mono text-xs font-bold uppercase block mb-1.5">PRIORITY TAG</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="habit-priority" value="High Priority" class="peer hidden" checked>
+                            <div class="py-2.5 px-2 bg-cream nb-border-sm text-center font-mono text-xs font-bold uppercase peer-checked:bg-neon">
+                                HIGH
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="habit-priority" value="Medium Priority" class="peer hidden">
+                            <div class="py-2.5 px-2 bg-cream nb-border-sm text-center font-mono text-xs font-bold uppercase peer-checked:bg-neon">
+                                MEDIUM
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="habit-priority" value="Low Priority" class="peer hidden">
+                            <div class="py-2.5 px-2 bg-cream nb-border-sm text-center font-mono text-xs font-bold uppercase peer-checked:bg-neon">
+                                LOW
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Category Tag & Note -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="font-mono text-xs font-bold uppercase block mb-1">CATEGORY TAG</label>
+                        <input type="text" id="habit-category-input" value="TRAINING" required placeholder="TRAINING, WORK..." class="w-full h-10 px-3 bg-cream nb-border-sm font-mono text-xs font-bold uppercase focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="font-mono text-xs font-bold uppercase block mb-1">EXECUTION CUE (OPTIONAL)</label>
+                        <input type="text" id="habit-note-input" placeholder="e.g., 6:00 AM session" class="w-full h-10 px-3 bg-cream nb-border-sm font-sans text-xs font-bold focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="closeHabitModal()" class="flex-1 py-3 bg-cream font-mono text-xs font-bold uppercase nb-press">
+                        CANCEL
+                    </button>
+                    <button type="submit" class="flex-1 py-3 bg-neon font-mono text-xs font-bold uppercase nb-press">
+                        SAVE TASK
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: DATA BACKUP & RESET ==================== -->
+    <div id="data-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-ink/80 p-4">
+        <div class="bg-surface w-full max-w-md nb-border nb-shadow p-5 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b-[3px] border-ink">
+                <h3 class="text-lg font-extrabold uppercase">LOCAL DATA & BACKUP</h3>
+                <button onclick="closeDataModal()" class="w-9 h-9 bg-cream nb-press-sm font-mono font-bold">X</button>
+            </div>
+            <p class="font-mono text-xs leading-relaxed">
+                All tasks, weekly exception rules, and check-in logs are stored locally on your device. Export a JSON file to back up or transfer your records.
+            </p>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="exportBackupJSON()" class="py-3 px-3 bg-neon font-mono text-xs font-bold uppercase nb-press text-center">
+                    EXPORT JSON
+                </button>
+                <label class="py-3 px-3 bg-cream font-mono text-xs font-bold uppercase nb-press text-center cursor-pointer">
+                    IMPORT JSON
+                    <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                </label>
+            </div>
+            <div class="pt-3 border-t-[2px] border-ink flex items-center justify-between gap-2">
+                <button onclick="loadDemoData()" class="px-3 py-2 bg-cream font-mono text-[11px] font-bold uppercase nb-press-sm">
+                    LOAD DEMO TASKS
+                </button>
+                <button onclick="clearAllHabits()" class="px-3 py-2 bg-ink text-surface font-mono text-[11px] font-bold uppercase nb-press-sm">
+                    WIPE ALL DATA
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ============================================================================
+         * 1. DYNAMIC PWA MANIFEST INJECTION (Homescreen Installable)
+         * ============================================================================ */
+        (function registerManifest() {
+            const manifest = {
+                name: "HABIT.OS Daily Discipline Tracker",
+                short_name: "HABIT.OS",
+                description: "Neo-Brutalist daily task, streak, and weekly exception tracker.",
+                start_url: window.location.href,
+                display: "standalone",
+                background_color: "#F5F2EB",
+                theme_color: "#00FF66",
+                orientation: "portrait",
+                icons: [
+                    {
+                        src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%2300FF66' stroke='%23000000' stroke-width='10'/><path d='M25 52 L42 69 L75 32' fill='none' stroke='%23000000' stroke-width='12' stroke-linecap='square'/></svg>",
+                        sizes: "192x192 512x512",
+                        type: "image/svg+xml",
+                        purpose: "any maskable"
+                    }
+                ]
+            };
+            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+            const link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = URL.createObjectURL(blob);
+            document.head.appendChild(link);
+        })();
+
+        /* ============================================================================
+         * 2. DATE & ISO WEEK UTILITIES
+         * ============================================================================ */
+        const STORAGE_KEY = 'habitos_neobrutal_v2';
+        const LEGACY_KEY = 'streakflow_pwa_state_v1';
+
+        function formatDateStr(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function getTodayStr() {
+            return formatDateStr(new Date());
+        }
+
+        function parseLocalDate(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+
+        function addDaysStr(dateStr, deltaDays) {
+            const dt = parseLocalDate(dateStr);
+            dt.setDate(dt.getDate() + deltaDays);
+            return formatDateStr(dt);
+        }
+
+        // Returns the Monday 'YYYY-MM-DD' of the week containing `dateStr`
+        function getMondayOfWeek(dateStr) {
+            const dt = parseLocalDate(dateStr);
+            const day = dt.getDay(); // 0=Sun, 1=Mon...6=Sat
+            const diffToMonday = day === 0 ? -6 : 1 - day;
+            dt.setDate(dt.getDate() + diffToMonday);
+            return formatDateStr(dt);
+        }
+
+        // Returns array of 7 date strings [Mon..Sun] for the week containing `dateStr`
+        function getWeekDates(dateStr) {
+            const mon = getMondayOfWeek(dateStr);
+            const arr = [];
+            for (let i = 0; i < 7; i++) {
+                arr.push(addDaysStr(mon, i));
+            }
+            return arr;
+        }
+
+        /* ============================================================================
+         * 3. STATE & STORAGE (With Automatic Migration & Persistence)
+         * ============================================================================ */
+        let appState = {
+            habits: [],
+            soundEnabled: true
+        };
+
+        let selectedDateStr = getTodayStr();
+        let activeFilter = 'ALL';
+        let selectedCalendarHabitId = null;
+        let calendarViewYear = new Date().getFullYear();
+        let calendarViewMonth = new Date().getMonth();
+
+        function createDemoState() {
+            const today = getTodayStr();
+
+            function buildHistory(daysBackDone) {
+                const h = {};
+                daysBackDone.forEach(offset => {
+                    h[addDaysStr(today, -offset)] = 'done';
+                });
+                return h;
+            }
+
+            return {
+                soundEnabled: true,
+                habits: [
+                    {
+                        id: 'hab_gym',
+                        title: 'Gym Strength & Hypertrophy Session',
+                        priority: 'High Priority',
+                        category: 'TRAINING',
+                        targetDaysPerWeek: 6, // 6/7 days per week (1 Rest Day Exception)
+                        note: '6/7 Weekly Quota: 1 rest day allowed without losing streak',
+                        createdAt: addDaysStr(today, -35),
+                        // Completed 18 days over the past 21 days with 1 rest day each week (e.g. skipped 3 days ago & 10 days ago)
+                        history: buildHistory([0, 1, 2, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 18, 19, 20])
+                    },
+                    {
+                        id: 'hab_deepwork',
+                        title: '90m Uninterrupted Deep Work Block',
+                        priority: 'High Priority',
+                        category: 'WORK',
+                        targetDaysPerWeek: 5, // 5/7 days per week (2 Rest Days Exception)
+                        note: 'Phone in another room before 10:00 AM',
+                        createdAt: addDaysStr(today, -35),
+                        history: buildHistory([0, 1, 2, 3, 5, 6, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19])
+                    },
+                    {
+                        id: 'hab_hydrate',
+                        title: '3L Electrolytes + Creatine Intake',
+                        priority: 'Medium Priority',
+                        category: 'HEALTH',
+                        targetDaysPerWeek: 7, // Strict 7/7 Daily
+                        note: 'No exceptions on daily hydration',
+                        createdAt: addDaysStr(today, -35),
+                        history: buildHistory([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16])
+                    },
+                    {
+                        id: 'hab_read',
+                        title: 'Read 20 Pages Non-Fiction',
+                        priority: 'Low Priority',
+                        category: 'MINDSET',
+                        targetDaysPerWeek: 6,
+                        note: 'Before sleep, zero screens',
+                        createdAt: addDaysStr(today, -35),
+                        history: buildHistory([1, 2, 3, 4, 6, 7, 8, 9, 10, 11])
+                    }
+                ]
+            };
+        }
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && Array.isArray(parsed.habits)) {
+                        appState = {
+                            soundEnabled: parsed.soundEnabled !== false,
+                            habits: parsed.habits.map(normalizeHabit)
+                        };
+                        updateSoundIcon();
+                        return;
+                    }
+                }
+                // Check legacy key for smooth migration
+                const legacy = localStorage.getItem(LEGACY_KEY);
+                if (legacy) {
+                    const parsedLegacy = JSON.parse(legacy);
+                    if (parsedLegacy && Array.isArray(parsedLegacy.habits)) {
+                        appState = {
+                            soundEnabled: parsedLegacy.soundEnabled !== false,
+                            habits: parsedLegacy.habits.map(normalizeHabit)
+                        };
+                        saveState();
+                        updateSoundIcon();
+                        return;
+                    }
+                }
+                appState = createDemoState();
+                saveState();
+            } catch (e) {
+                console.error('Failed to load state:', e);
+                appState = createDemoState();
+            }
+            updateSoundIcon();
+        }
+
+        function normalizeHabit(h) {
+            const target = parseInt(h.targetDaysPerWeek, 10);
+            return {
+                id: h.id || ('hab_' + Date.now() + Math.random().toString(36).slice(2, 6)),
+                title: h.title || 'Untitled Task',
+                priority: ['High Priority', 'Medium Priority', 'Low Priority'].includes(h.priority) ? h.priority : 'High Priority',
+                category: (h.category || 'GENERAL').toUpperCase(),
+                targetDaysPerWeek: (!isNaN(target) && target >= 1 && target <= 7) ? target : 7,
+                note: h.note || '',
+                createdAt: h.createdAt || getTodayStr(),
+                history: h.history || {}
+            };
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.error('Failed to save state:', e);
+            }
+        }
+
+        /* ============================================================================
+         * 4. SMART WEEKLY EXCEPTION & STREAK ENGINE
+         * ============================================================================
+         * A habit has `targetDaysPerWeek` = N (1..7).
+         * Allowed rest/skip days per Monday-Sunday calendar week = (7 - N).
+         * Additionally, within any rolling 7-day window, as long as missed days <= (7 - N),
+         * an uncompleted day is treated as an EXCUSED REST DAY that bridges the streak
+         * without breaking it.
+         * ============================================================================ */
+
+        function getAllowedRestDays(habit) {
+            const target = habit.targetDaysPerWeek || 7;
+            return Math.max(0, 7 - target);
+        }
+
+        // Analyzes the Monday-Sunday week containing `referenceDateStr` for a habit
+        function getWeekQuotaStatus(habit, referenceDateStr = selectedDateStr) {
+            const target = habit.targetDaysPerWeek || 7;
+            const allowedRest = 7 - target;
+            const weekDates = getWeekDates(referenceDateStr);
+            const todayStr = getTodayStr();
+            const history = habit.history || {};
+
+            let completedInWeek = 0;
+            let missedPastOrTodayInWeek = 0;
+            let remainingFutureDaysInWeek = 0;
+
+            weekDates.forEach(dStr => {
+                if (history[dStr] === 'done') {
+                    completedInWeek++;
+                } else if (dStr <= referenceDateStr && dStr <= todayStr) {
+                    missedPastOrTodayInWeek++;
+                } else {
+                    remainingFutureDaysInWeek++;
+                }
+            });
+
+            const restDaysRemaining = Math.max(0, allowedRest - missedPastOrTodayInWeek);
+            const quotaMet = completedInWeek >= target;
+            const ruleIntact = missedPastOrTodayInWeek <= allowedRest;
+
+            return {
+                target,
+                allowedRest,
+                completedInWeek,
+                missedPastOrTodayInWeek,
+                restDaysRemaining,
+                quotaMet,
+                ruleIntact,
+                weekDates
+            };
+        }
+
+        // Evaluates a habit's day-by-day status map up to `maxDateStr`:
+        // Returns { currentStreak, bestStreak, dayStates: { 'YYYY-MM-DD': 'done' | 'excused' | 'missed' } }
+        // Walk week-by-week (Mon-Sun) and day-by-day so rest days up to (7 - target) per week
+        // bridge the active streak instead of resetting it.
+        function evaluateHabitStreakAndDays(habit, maxDateStr = getTodayStr()) {
+            const history = habit.history || {};
+            const target = habit.targetDaysPerWeek || 7;
+            const allowedRestPerWeek = 7 - target;
+
+            const doneDates = Object.keys(history).filter(d => history[d] === 'done' && d <= maxDateStr).sort();
+            const dayStates = {};
+
+            if (doneDates.length === 0) {
+                return { currentStreak: 0, bestStreak: 0, dayStates };
+            }
+
+            const firstDoneDate = doneDates[0];
+            let cursor = firstDoneDate;
+
+            // Track how many rest days have been used per Monday-week key
+            const restUsedByWeek = {};
+            let runningStreak = 0;
+            let bestStreak = 0;
+
+            while (cursor <= maxDateStr) {
+                const weekKey = getMondayOfWeek(cursor);
+                if (typeof restUsedByWeek[weekKey] !== 'number') {
+                    restUsedByWeek[weekKey] = 0;
+                }
+
+                if (history[cursor] === 'done') {
+                    dayStates[cursor] = 'done';
+                    runningStreak++;
+                    if (runningStreak > bestStreak) {
+                        bestStreak = runningStreak;
+                    }
+                } else {
+                    // Not completed on `cursor`
+                    if (cursor === maxDateStr) {
+                        // On Today (if not yet checked off):
+                        // If the user still has rest days available this week OR it's just pending today,
+                        // do not break the streak from yesterday.
+                        if (restUsedByWeek[weekKey] < allowedRestPerWeek) {
+                            dayStates[cursor] = 'excused';
+                        } else {
+                            dayStates[cursor] = 'pending_today';
+                        }
+                    } else if (runningStreak > 0 && restUsedByWeek[weekKey] < allowedRestPerWeek) {
+                        // Protected by weekly exception rule!
+                        restUsedByWeek[weekKey]++;
+                        dayStates[cursor] = 'excused';
+                        // Streak is preserved (neither incremented nor reset)
+                    } else {
+                        // Exceeded allowed rest days for the week -> streak breaks
+                        dayStates[cursor] = 'missed';
+                        runningStreak = 0;
+                    }
+                }
+
+                cursor = addDaysStr(cursor, 1);
+            }
+
+            return {
+                currentStreak: runningStreak,
+                bestStreak: Math.max(bestStreak, runningStreak),
+                dayStates
+            };
+        }
+
+        function getStreakRankMeta(streak) {
+            if (streak >= 30) {
+                return {
+                    rank: 'APEX',
+                    tierLevel: 4,
+                    svg: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="#000000"><path d="M2 19h20v3H2v-3zM2 7l5 5 5-7 5 7 5-5v10H2V7z"/></svg>`
+                };
+            }
+            if (streak >= 14) {
+                return {
+                    rank: 'OVERDRIVE',
+                    tierLevel: 3,
+                    svg: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="#000000"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5"/></svg>`
+                };
+            }
+            if (streak >= 7) {
+                return {
+                    rank: 'SURGE',
+                    tierLevel: 2,
+                    svg: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="#000000"><path d="M13 2L4 14h8l-1 8 9-12h-8l1-8z"/></svg>`
+                };
+            }
+            if (streak >= 3) {
+                return {
+                    rank: 'SPARK',
+                    tierLevel: 1,
+                    svg: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="#000000"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9"/></svg>`
+                };
+            }
+            return {
+                rank: 'BASE',
+                tierLevel: 0,
+                svg: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="3"><rect x="4" y="4" width="16" height="16"/></svg>`
+            };
+        }
+
+        /* ============================================================================
+         * 5. AUDIO & GEOMETRIC CONFETTI (Strict 3-Color Palette)
+         * ============================================================================ */
+        let synth = null;
+        function playAudioCue(type) {
+            if (!appState.soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') Tone.context.resume();
+                if (!synth) {
+                    synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'square' },
+                        envelope: { attack: 0.005, decay: 0.1, sustain: 0.02, release: 0.15 }
+                    }).toDestination();
+                    synth.volume.value = -12;
+                }
+                const now = Tone.now();
+                if (type === 'check') {
+                    synth.triggerAttackRelease(['C5', 'G5'], '32n', now);
+                } else if (type === 'milestone') {
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.07);
+                    synth.triggerAttackRelease('G5', '16n', now + 0.14);
+                    synth.triggerAttackRelease('C6', '8n', now + 0.21);
+                }
+            } catch (e) {}
+        }
+
+        const pCanvas = document.getElementById('particle-canvas');
+        const pCtx = pCanvas.getContext('2d');
+        let particles = [];
+        let pAnimId = null;
+
+        function resizeParticleCanvas() {
+            pCanvas.width = window.innerWidth;
+            pCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeParticleCanvas);
+        resizeParticleCanvas();
+
+        function burstParticles(count = 32) {
+            const cx = window.innerWidth / 2;
+            const cy = window.innerHeight * 0.45;
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 4 + Math.random() * 9;
+                particles.push({
+                    x: cx,
+                    y: cy,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 4,
+                    size: 8 + Math.random() * 6,
+                    fill: i % 2 === 0 ? '#00FF66' : '#000000',
+                    rot: Math.random() * 360,
+                    vRot: (Math.random() - 0.5) * 14,
+                    alpha: 1
+                });
+            }
+            if (!pAnimId) stepParticles();
+        }
+
+        function stepParticles() {
+            pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+            particles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.35;
+                p.rot += p.vRot;
+                p.alpha -= 0.018;
+
+                pCtx.save();
+                pCtx.globalAlpha = Math.max(0, p.alpha);
+                pCtx.translate(p.x, p.y);
+                pCtx.rotate((p.rot * Math.PI) / 180);
+                pCtx.fillStyle = p.fill;
+                pCtx.strokeStyle = '#000000';
+                pCtx.lineWidth = 2;
+                pCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+                pCtx.strokeRect(-p.size / 2, -p.size / 2, p.size, p.size);
+                pCtx.restore();
+            });
+            particles = particles.filter(p => p.alpha > 0 && p.y < pCanvas.height + 20);
+            if (particles.length > 0) {
+                pAnimId = requestAnimationFrame(stepParticles);
+            } else {
+                pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+                pAnimId = null;
+            }
+        }
+
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = 'w-full px-4 py-3 bg-neon text-ink nb-border nb-shadow font-mono text-xs font-bold uppercase flex items-center justify-between pointer-events-auto';
+            el.innerHTML = `<span>${escapeHtml(msg)}</span><span class="px-1.5 py-0.5 bg-ink text-surface text-[10px]">OK</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.remove();
+            }, 2400);
+        }
+
+        /* ============================================================================
+         * 6. RENDERING: HEADER & TODAY TAB
+         * ============================================================================ */
+        function renderAll() {
+            renderHeader();
+            renderWeekStrip();
+            renderMomentumBanner();
+            renderFilterStrip();
+            renderHabitStack();
+            renderCalendarTab();
+            renderStatsTab();
+        }
+
+        function renderHeader() {
+            const dt = parseLocalDate(selectedDateStr);
+            const formatted = dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase();
+            document.getElementById('header-date-text').textContent = formatted;
+
+            let maxStreak = 0;
+            appState.habits.forEach(h => {
+                const { currentStreak } = evaluateHabitStreakAndDays(h);
+                if (currentStreak > maxStreak) maxStreak = currentStreak;
+            });
+            const rankMeta = getStreakRankMeta(maxStreak);
+            document.getElementById('header-rank-badge').textContent = `RANK: ${rankMeta.rank} (${maxStreak}D)`;
+        }
+
+        function renderWeekStrip() {
+            const todayStr = getTodayStr();
+            document.getElementById('return-today-btn').classList.toggle('hidden', selectedDateStr === todayStr);
+
+            const grid = document.getElementById('week-strip-grid');
+            let html = '';
+
+            for (let i = 6; i >= 0; i--) {
+                const dStr = addDaysStr(todayStr, -i);
+                const dt = parseLocalDate(dStr);
+                const dayLabel = dt.toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 3).toUpperCase();
+                const dayNum = dt.getDate();
+                const isSelected = dStr === selectedDateStr;
+
+                const total = appState.habits.length;
+                const doneCount = appState.habits.filter(h => h.history && h.history[dStr] === 'done').length;
+                const allDone = total > 0 && doneCount === total;
+
+                html += `
+                    <button onclick="selectDate('${dStr}')" class="py-2 px-1 flex flex-col items-center justify-center nb-press-sm font-mono ${
+                        isSelected ? 'bg-neon text-ink font-bold' : 'bg-surface text-ink'
+                    }">
+                        <span class="text-[10px] font-bold">${i === 0 ? 'NOW' : dayLabel}</span>
+                        <span class="text-sm font-extrabold mt-0.5">${dayNum}</span>
+                        <span class="w-3 h-1.5 mt-1 border border-ink ${allDone ? 'bg-ink' : doneCount > 0 ? 'bg-neon' : 'bg-cream'}"></span>
+                    </button>
+                `;
+            }
+            grid.innerHTML = html;
+        }
+
+        function selectDate(dateStr) {
+            selectedDateStr = dateStr;
+            renderAll();
+        }
+
+        function renderMomentumBanner() {
+            const total = appState.habits.length;
+            let doneOrQuotaProtected = 0;
+            let rawDone = 0;
+            let topStreak = 0;
+
+            appState.habits.forEach(h => {
+                const isDone = h.history && h.history[selectedDateStr] === 'done';
+                const evalRes = evaluateHabitStreakAndDays(h);
+                if (evalRes.currentStreak > topStreak) topStreak = evalRes.currentStreak;
+
+                if (isDone) {
+                    rawDone++;
+                    doneOrQuotaProtected++;
+                } else {
+                    const q = getWeekQuotaStatus(h, selectedDateStr);
+                    if (q.quotaMet) {
+                        doneOrQuotaProtected++;
+                    }
+                }
+            });
+
+            const pct = total === 0 ? 0 : Math.round((rawDone / total) * 100);
+            const isToday = selectedDateStr === getTodayStr();
+
+            document.getElementById('momentum-date-tag').textContent = isToday ? 'TODAY' : selectedDateStr;
+            document.getElementById('momentum-top-streak').textContent = `TOP STREAK: ${topStreak}D`;
+            document.getElementById('momentum-pct').textContent = `${pct}%`;
+            document.getElementById('momentum-fraction').textContent = `${rawDone}/${total} LOGGED`;
+            document.getElementById('momentum-bar-fill').style.width = `${pct}%`;
+
+            const headline = document.getElementById('momentum-headline');
+            if (total === 0) {
+                headline.textContent = 'ADD YOUR FIRST DAILY TASK.';
+            } else if (rawDone === total) {
+                headline.textContent = 'ALL DAILY TARGETS LOCKED.';
+            } else if (doneOrQuotaProtected === total) {
+                headline.textContent = 'QUOTA MET. REST BUFFER ACTIVE.';
+            } else if (pct >= 50) {
+                headline.textContent = 'FINISH REMAINING PRIORITIES.';
+            } else {
+                headline.textContent = 'EXECUTE YOUR QUOTA.';
+            }
+        }
+
+        function renderFilterStrip() {
+            const categories = [...new Set(appState.habits.map(h => h.category).filter(Boolean))];
+            const filters = [
+                { key: 'ALL', label: 'ALL TASKS' },
+                { key: 'High Priority', label: 'HIGH PRIORITY' },
+                { key: 'Medium Priority', label: 'MEDIUM' },
+                { key: 'Low Priority', label: 'LOW' },
+                { key: 'EXCEPTIONS', label: 'HAS REST BUFFER (<7/7)' },
+                ...categories.map(c => ({ key: `CAT:${c}`, label: `#${c}` }))
+            ];
+
+            const strip = document.getElementById('filter-strip');
+            strip.innerHTML = filters.map(f => {
+                const active = activeFilter === f.key;
+                return `
+                    <button onclick="setFilter('${f.key}')" class="px-3 py-1.5 font-mono text-xs font-bold uppercase whitespace-nowrap nb-press-sm ${
+                        active ? 'bg-neon text-ink' : 'bg-surface text-ink'
+                    }">
+                        ${escapeHtml(f.label)}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function setFilter(key) {
+            activeFilter = key;
+            renderFilterStrip();
+            renderHabitStack();
+        }
+
+        function getPriorityPillHTML(priority) {
+            if (priority === 'High Priority') {
+                return `<span class="font-mono text-[10px] font-bold uppercase px-2 py-0.5 bg-neon text-ink nb-border-sm">HIGH PRIORITY</span>`;
+            }
+            if (priority === 'Medium Priority') {
+                return `<span class="font-mono text-[10px] font-bold uppercase px-2 py-0.5 bg-ink text-surface nb-border-sm">MEDIUM</span>`;
+            }
+            return `<span class="font-mono text-[10px] font-bold uppercase px-2 py-0.5 bg-cream text-ink nb-border-sm">LOW</span>`;
+        }
+
+        function renderHabitStack() {
+            const stack = document.getElementById('habit-list-stack');
+            const pOrder = { 'High Priority': 1, 'Medium Priority': 2, 'Low Priority': 3 };
+
+            const filtered = appState.habits.filter(h => {
+                if (activeFilter === 'ALL') return true;
+                if (activeFilter === 'EXCEPTIONS') return (h.targetDaysPerWeek || 7) < 7;
+                if (activeFilter.startsWith('CAT:')) return h.category === activeFilter.slice(4);
+                return h.priority === activeFilter;
+            }).sort((a, b) => (pOrder[a.priority] || 9) - (pOrder[b.priority] || 9));
+
+            document.getElementById('task-count-label').textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                stack.innerHTML = `
+                    <div class="bg-surface nb-border nb-shadow p-6 text-center space-y-3">
+                        <div class="font-mono text-sm font-bold uppercase">NO TASKS MATCH THIS FILTER.</div>
+                        <button onclick="openHabitModal()" class="px-4 py-2 bg-neon font-mono text-xs font-bold uppercase nb-press">
+                            + CREATE TASK
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            stack.innerHTML = filtered.map(habit => {
+                const isDone = habit.history && habit.history[selectedDateStr] === 'done';
+                const evalRes = evaluateHabitStreakAndDays(habit);
+                const streak = evalRes.currentStreak;
+                const bestStreak = evalRes.bestStreak;
+                const rankMeta = getStreakRankMeta(streak);
+                const quota = getWeekQuotaStatus(habit, selectedDateStr);
+
+                // Determine Weekly Frequency & Exception Status Badge
+                let exceptionBadgeHTML = '';
+                if (quota.target === 7) {
+                    exceptionBadgeHTML = `<span class="font-mono text-[10px] font-bold uppercase px-2 py-0.5 bg-cream nb-border-sm">DAILY 7/7 • NO EXCEPTIONS</span>`;
+                } else if (quota.quotaMet) {
+                    exceptionBadgeHTML = `<span class="font-mono text-[10px] font-bold uppercase px-2 py-0.5 bg-neon nb-border-sm">${quota.completedInWeek}/${quota.target} WK QUOTA MET • STREAK LOCKED</span>`;
+                } else if (!isDone && quota.restDaysRemaining > 0) {
+                    exceptionBadgeHTML = `<span class="font-mono text-[10px] font-bold uppercase px-2 py-0.5 nb-hatched nb-border-sm"><span class="bg-surface px-1">${quota.target}/7 WK • ${quota.restDaysRemaining} REST DAY${quota.restDaysRemaining > 1 ? 'S' : ''} BUFFER</span></span>`;
+                } else if (!isDone && quota.restDaysRemaining === 0 && quota.missedPastOrTodayInWeek <= quota.allowedRest) {
+                    exceptionBadgeHTML = `<span class="font-mono text-[10px] font-bold uppercase px-2 py-0.5 bg-neon nb-border-sm">${quota.target}/7 WK • TODAY IS REST DAY BUFFER</span>`;
+                } else {
+                    exceptionBadgeHTML = `<span class="font-mono text-[10px] font-bold uppercase px-2 py-0.5 bg-cream nb-border-sm">${quota.completedInWeek}/${quota.target} THIS WK • 0 REST LEFT</span>`;
+                }
+
+                // 7 Mini Mon-Sun squares for the current week
+                const weekMiniBoxes = quota.weekDates.map(dStr => {
+                    const dDone = habit.history && habit.history[dStr] === 'done';
+                    const dState = evalRes.dayStates[dStr];
+                    let boxClass = 'bg-cream';
+                    if (dDone) boxClass = 'bg-neon';
+                    else if (dState === 'excused' && dStr <= getTodayStr()) boxClass = 'nb-hatched';
+                    const isCur = dStr === selectedDateStr ? 'outline outline-2 outline-ink' : '';
+                    return `<span title="${dStr}" class="w-3 h-3 border border-ink inline-block ${boxClass} ${isCur}"></span>`;
+                }).join('');
+
+                return `
+                    <article class="bg-surface nb-border nb-shadow p-4 transition-colors ${isDone ? 'bg-neon/15' : ''}">
+                        <div class="flex items-start gap-3.5">
+                            <!-- Physical Press Brutalist Checkbox -->
+                            <button onclick="toggleTaskCompletion('${habit.id}')" aria-label="Toggle ${escapeHtml(habit.title)}" class="w-11 h-11 flex-shrink-0 flex items-center justify-center nb-press ${
+                                isDone ? 'bg-neon text-ink' : 'bg-cream text-ink'
+                            }">
+                                ${isDone ? `
+                                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="3.5" stroke-linecap="square">
+                                        <polyline points="20 6 9 17 4 12"/>
+                                    </svg>
+                                ` : ''}
+                            </button>
+
+                            <!-- Main Task Details -->
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-start justify-between gap-2">
+                                    <h4 onclick="toggleTaskCompletion('${habit.id}')" class="font-extrabold text-base leading-snug cursor-pointer break-words ${
+                                        isDone ? 'line-through' : ''
+                                    }">
+                                        ${escapeHtml(habit.title)}
+                                    </h4>
+
+                                    <!-- Streak Counter & Bonus Rank Badge -->
+                                    <div class="flex items-center gap-1.5 px-2.5 py-1 bg-neon nb-border-sm font-mono text-xs font-bold flex-shrink-0" title="Active Streak: ${streak} Days | Best: ${bestStreak} Days">
+                                        ${rankMeta.svg}
+                                        <span>${streak}D</span>
+                                    </div>
+                                </div>
+
+                                ${habit.note ? `<p class="font-mono text-xs mt-1">${escapeHtml(habit.note)}</p>` : ''}
+
+                                <!-- Priority Tag, Exception Badge & Category -->
+                                <div class="flex items-center gap-1.5 flex-wrap mt-3">
+                                    ${getPriorityPillHTML(habit.priority)}
+                                    ${exceptionBadgeHTML}
+                                    <span class="font-mono text-[10px] font-bold uppercase px-2 py-0.5 bg-cream nb-border-sm">#${escapeHtml(habit.category)}</span>
+                                </div>
+
+                                <!-- Bottom Bar: Current Week Mon-Sun Progress & Edit/Calendar/Delete Actions -->
+                                <div class="mt-3 pt-2.5 border-t-[2px] border-ink flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-mono text-[10px] font-bold uppercase">WK:</span>
+                                        <div class="flex items-center gap-1">${weekMiniBoxes}</div>
+                                        <span class="font-mono text-[10px] font-bold">(${quota.completedInWeek}/${quota.target})</span>
+                                    </div>
+
+                                    <div class="flex items-center gap-1.5">
+                                        <button onclick="inspectHabitInCalendar('${habit.id}')" title="Inspect in Calendar" class="px-2 py-1 bg-cream nb-press-sm font-mono text-[10px] font-bold uppercase">
+                                            CAL
+                                        </button>
+                                        <button onclick="openHabitModal('${habit.id}')" title="Edit Task & Exception Rule" class="px-2 py-1 bg-cream nb-press-sm font-mono text-[10px] font-bold uppercase">
+                                            EDIT
+                                        </button>
+                                        <button onclick="deleteHabit('${habit.id}')" title="Delete Task" class="px-2 py-1 bg-cream nb-press-sm font-mono text-[10px] font-bold uppercase">
+                                            DEL
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function toggleTaskCompletion(habitId, dateStr = selectedDateStr) {
+            const habit = appState.habits.find(h => h.id === habitId);
+            if (!habit) return;
+            if (!habit.history) habit.history = {};
+
+            const prevEval = evaluateHabitStreakAndDays(habit);
+            const wasDone = habit.history[dateStr] === 'done';
+
+            if (wasDone) {
+                delete habit.history[dateStr];
+            } else {
+                habit.history[dateStr] = 'done';
+                const newEval = evaluateHabitStreakAndDays(habit);
+                const newStreak = newEval.currentStreak;
+
+                if (newStreak > prevEval.currentStreak && [3, 7, 14, 30].includes(newStreak)) {
+                    playAudioCue('milestone');
+                    burstParticles(48);
+                    const r = getStreakRankMeta(newStreak);
+                    showToast(`STREAK RANK UP: ${r.rank} (${newStreak} DAYS)`);
+                } else {
+                    playAudioCue('check');
+                    burstParticles(20);
+                }
+            }
+
+            saveState();
+            renderAll();
+        }
+
+        function inspectHabitInCalendar(habitId) {
+            selectedCalendarHabitId = habitId;
+            switchTab('calendar');
+        }
+
+        /* ============================================================================
+         * 7. RENDERING: CALENDAR TAB (With Excused Rest-Day Hatched Cells)
+         * ============================================================================ */
+        function renderCalendarTab() {
+            if (appState.habits.length === 0) {
+                document.getElementById('calendar-habit-selector').innerHTML = `<span class="font-mono text-xs font-bold">NO TASKS CREATED YET.</span>`;
+                document.getElementById('calendar-grid').innerHTML = '';
+                return;
+            }
+
+            if (!selectedCalendarHabitId || !appState.habits.some(h => h.id === selectedCalendarHabitId)) {
+                selectedCalendarHabitId = appState.habits[0].id;
+            }
+
+            const activeHabit = appState.habits.find(h => h.id === selectedCalendarHabitId);
+            const target = activeHabit.targetDaysPerWeek || 7;
+            const allowedRest = 7 - target;
+
+            document.getElementById('calendar-target-pill').textContent = allowedRest === 0
+                ? 'RULE: 7/7 DAILY (0 REST)'
+                : `RULE: ${target}/7 WK (${allowedRest} REST ALLOWED)`;
+
+            // Render Habit Selector Pills
+            const selector = document.getElementById('calendar-habit-selector');
+            selector.innerHTML = appState.habits.map(h => {
+                const isSelected = h.id === selectedCalendarHabitId;
+                return `
+                    <button onclick="selectCalendarHabit('${h.id}')" class="px-3 py-2 font-mono text-xs font-bold uppercase whitespace-nowrap nb-press-sm flex items-center gap-2 ${
+                        isSelected ? 'bg-neon text-ink' : 'bg-surface text-ink'
+                    }">
+                        <span>${escapeHtml(h.title)}</span>
+                        <span class="px-1.5 py-0.2 bg-ink text-surface text-[10px]">${h.targetDaysPerWeek || 7}/7</span>
+                    </button>
+                `;
+            }).join('');
+
+            // Month Heading
+            const monthNames = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+            document.getElementById('calendar-month-heading').textContent = `${monthNames[calendarViewMonth]} ${calendarViewYear}`;
+
+            // Evaluate habit day states
+            const evalRes = evaluateHabitStreakAndDays(activeHabit);
+            const dayStates = evalRes.dayStates;
+            const todayStr = getTodayStr();
+
+            // Monday-first grid alignment
+            const firstDate = new Date(calendarViewYear, calendarViewMonth, 1);
+            const jsDay = firstDate.getDay(); // 0=Sun..6=Sat
+            const leadingBlanks = jsDay === 0 ? 6 : jsDay - 1;
+            const daysInMonth = new Date(calendarViewYear, calendarViewMonth + 1, 0).getDate();
+
+            let gridHtml = '';
+            for (let i = 0; i < leadingBlanks; i++) {
+                gridHtml += `<div class="h-12"></div>`;
+            }
+
+            let monthDone = 0;
+            let monthExcused = 0;
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dStr = `${calendarViewYear}-${String(calendarViewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const isFuture = dStr > todayStr;
+                const isToday = dStr === todayStr;
+                const isDone = activeHabit.history && activeHabit.history[dStr] === 'done';
+                const state = dayStates[dStr];
+
+                let cellClasses = 'bg-surface text-ink';
+                let subLabel = '';
+
+                if (isDone) {
+                    monthDone++;
+                    cellClasses = 'bg-neon text-ink font-extrabold';
+                    subLabel = 'DONE';
+                } else if (!isFuture && state === 'excused') {
+                    monthExcused++;
+                    cellClasses = 'nb-hatched text-ink font-bold';
+                    subLabel = 'REST';
+                } else if (isFuture) {
+                    cellClasses = 'bg-cream text-ink opacity-40 cursor-not-allowed';
+                }
+
+                const todayOutline = isToday ? 'outline outline-3 outline-ink' : '';
+
+                gridHtml += `
+                    <button ${isFuture ? 'disabled' : `onclick="toggleCalendarDay('${dStr}')"`} class="h-12 nb-border-sm flex flex-col items-center justify-center font-mono transition ${cellClasses} ${todayOutline}">
+                        <span class="text-xs font-bold leading-none ${!isDone && state === 'excused' ? 'bg-surface px-1' : ''}">${day}</span>
+                        ${subLabel ? `<span class="text-[8px] font-bold leading-none mt-1 ${!isDone && state === 'excused' ? 'bg-ink text-surface px-1' : ''}">${subLabel}</span>` : ''}
+                    </button>
+                `;
+            }
+
+            document.getElementById('calendar-grid').innerHTML = gridHtml;
+            document.getElementById('cal-metric-done').textContent = `${monthDone}D`;
+            document.getElementById('cal-metric-excused').textContent = `${monthExcused}D`;
+            document.getElementById('cal-metric-streak').textContent = `${evalRes.currentStreak}D`;
+
+            // Render 84-Day (12-Week) Consistency Matrix
+            const heatmap = document.getElementById('heatmap-strip');
+            let heatHtml = '';
+            for (let i = 83; i >= 0; i--) {
+                const dStr = addDaysStr(todayStr, -i);
+                const dDone = activeHabit.history && activeHabit.history[dStr] === 'done';
+                const dState = dayStates[dStr];
+                let boxClass = 'bg-cream';
+                if (dDone) boxClass = 'bg-neon';
+                else if (dState === 'excused') boxClass = 'nb-hatched';
+
+                heatHtml += `<div title="${dStr}: ${dDone ? 'COMPLETED' : dState === 'excused' ? 'EXCUSED REST DAY' : 'UNLOGGED'}" class="w-4 h-4 border border-ink ${boxClass}"></div>`;
+            }
+            heatmap.innerHTML = heatHtml;
+        }
+
+        function selectCalendarHabit(habitId) {
+            selectedCalendarHabitId = habitId;
+            renderCalendarTab();
+        }
+
+        function toggleCalendarDay(dateStr) {
+            if (!selectedCalendarHabitId) return;
+            toggleTaskCompletion(selectedCalendarHabitId, dateStr);
+        }
+
+        function shiftCalendarMonth(delta) {
+            calendarViewMonth += delta;
+            if (calendarViewMonth < 0) {
+                calendarViewMonth = 11;
+                calendarViewYear--;
+            } else if (calendarViewMonth > 11) {
+                calendarViewMonth = 0;
+                calendarViewYear++;
+            }
+            renderCalendarTab();
+        }
+
+        function resetCalendarMonth() {
+            const now = new Date();
+            calendarViewYear = now.getFullYear();
+            calendarViewMonth = now.getMonth();
+            renderCalendarTab();
+        }
+
+        /* ============================================================================
+         * 8. RENDERING: STATISTICS TAB (Target-Adjusted Adherence & Quota Bars)
+         * ============================================================================ */
+        function renderStatsTab() {
+            const todayStr = getTodayStr();
+            const habits = appState.habits;
+
+            let totalCheckins = 0;
+            let activeStreaksCount = 0;
+            let allTimeBest = 0;
+            let totalRestUsedThisWeek = 0;
+
+            let total30Done = 0;
+            let total30Expected = 0;
+
+            const dowCounts = [0, 0, 0, 0, 0, 0, 0]; // Mon=0 .. Sun=6
+
+            habits.forEach(h => {
+                const hist = h.history || {};
+                const evalRes = evaluateHabitStreakAndDays(h);
+                if (evalRes.currentStreak > 0) activeStreaksCount++;
+                if (evalRes.bestStreak > allTimeBest) allTimeBest = evalRes.bestStreak;
+
+                const weekQuota = getWeekQuotaStatus(h, todayStr);
+                if (h.targetDaysPerWeek < 7) {
+                    totalRestUsedThisWeek += Math.min(weekQuota.missedPastOrTodayInWeek, weekQuota.allowedRest);
+                }
+
+                Object.keys(hist).forEach(dStr => {
+                    if (hist[dStr] === 'done') {
+                        totalCheckins++;
+                        const jsDay = parseLocalDate(dStr).getDay(); // 0=Sun..6=Sat
+                        const monIdx = jsDay === 0 ? 6 : jsDay - 1;
+                        dowCounts[monIdx]++;
+                    }
+                });
+
+                // 30-day target-adjusted adherence:
+                // Expected completions in 30 days = (targetDaysPerWeek / 7) * 30
+                const expected30 = (h.targetDaysPerWeek / 7) * 30;
+                total30Expected += expected30;
+                let done30 = 0;
+                for (let i = 0; i < 30; i++) {
+                    const d = addDaysStr(todayStr, -i);
+                    if (hist[d] === 'done') done30++;
+                }
+                total30Done += Math.min(done30, expected30);
+            });
+
+            const adherencePct = total30Expected === 0 ? 0 : Math.min(100, Math.round((total30Done / total30Expected) * 100));
+
+            document.getElementById('stats-adherence-score').textContent = `${adherencePct}%`;
+            document.getElementById('stats-alltime-streak').textContent = `${allTimeBest}D`;
+            document.getElementById('stats-total-checkins').textContent = totalCheckins;
+            document.getElementById('stats-active-streaks').textContent = activeStreaksCount;
+            document.getElementById('stats-rest-used').textContent = `${totalRestUsedThisWeek}D`;
+
+            // Render Weekly Quota & Exception Breakdown Per Habit
+            const quotaList = document.getElementById('stats-weekly-quota-list');
+            if (habits.length === 0) {
+                quotaList.innerHTML = `<div class="bg-surface nb-border p-4 font-mono text-xs">NO TASKS TO ANALYZE.</div>`;
+            } else {
+                quotaList.innerHTML = habits.map(h => {
+                    const q = getWeekQuotaStatus(h, todayStr);
+                    const evalRes = evaluateHabitStreakAndDays(h);
+                    const rank = getStreakRankMeta(evalRes.currentStreak);
+                    const pct = Math.min(100, Math.round((q.completedInWeek / q.target) * 100));
+
+                    return `
+                        <div class="bg-surface nb-border nb-shadow-sm p-3.5 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="font-extrabold text-sm uppercase">${escapeHtml(h.title)}</div>
+                                    <div class="font-mono text-[10px] font-bold uppercase mt-0.5">
+                                        TARGET: ${q.target}/7 DAYS • ALLOWED REST: ${q.allowedRest}/WK • BUFFER LEFT: ${q.restDaysRemaining}D
+                                    </div>
+                                </div>
+                                <div class="font-mono text-xs font-bold px-2 py-1 bg-neon nb-border-sm flex-shrink-0">
+                                    ${evalRes.currentStreak}D (${rank.rank})
+                                </div>
+                            </div>
+                            <div class="w-full h-4 bg-cream nb-border-sm p-0.5">
+                                <div class="h-full bg-neon transition-all" style="width: ${pct}%"></div>
+                            </div>
+                            <div class="flex items-center justify-between font-mono text-[10px] font-bold uppercase">
+                                <span>THIS WEEK: ${q.completedInWeek} OF ${q.target} TARGET DAYS DONE</span>
+                                <span>BEST STREAK: ${evalRes.bestStreak}D</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Priority Tag Target-Adjusted Bars
+            const priorities = ['High Priority', 'Medium Priority', 'Low Priority'];
+            document.getElementById('stats-priority-bars').innerHTML = priorities.map(pLabel => {
+                const group = habits.filter(h => h.priority === pLabel);
+                let gDone = 0;
+                let gExpected = 0;
+                group.forEach(h => {
+                    const exp = (h.targetDaysPerWeek / 7) * 30;
+                    gExpected += exp;
+                    let dCount = 0;
+                    for (let i = 0; i < 30; i++) {
+                        if (h.history && h.history[addDaysStr(todayStr, -i)] === 'done') dCount++;
+                    }
+                    gDone += Math.min(dCount, exp);
+                });
+                const rate = gExpected === 0 ? 0 : Math.min(100, Math.round((gDone / gExpected) * 100));
+
+                return `
+                    <div class="space-y-1">
+                        <div class="flex justify-between font-mono text-xs font-bold uppercase">
+                            <span>${pLabel} (${group.length})</span>
+                            <span>${rate}% QUOTA ADHERENCE</span>
+                        </div>
+                        <div class="w-full h-3.5 bg-cream nb-border-sm p-0.5">
+                            <div class="h-full bg-neon" style="width: ${rate}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Day-of-Week Bar Chart
+            const dowLabels = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+            const maxDow = Math.max(...dowCounts, 1);
+            const peakIdx = dowCounts.indexOf(Math.max(...dowCounts));
+            document.getElementById('stats-peak-day').textContent = `PEAK: ${dowLabels[peakIdx]}`;
+
+            document.getElementById('stats-dow-bars').innerHTML = dowCounts.map((cnt, idx) => {
+                const hPct = Math.max(14, Math.round((cnt / maxDow) * 100));
+                const isPeak = idx === peakIdx && cnt > 0;
+                return `
+                    <div class="flex flex-col items-center justify-end h-full gap-1.5 font-mono">
+                        <span class="text-[10px] font-bold">${cnt}</span>
+                        <div class="w-full nb-border-sm ${isPeak ? 'bg-neon' : 'bg-cream'}" style="height: ${hPct}%"></div>
+                        <span class="text-[10px] font-bold">${dowLabels[idx]}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /* ============================================================================
+         * 9. NAVIGATION, MODAL CONTROLS & CRUD
+         * ============================================================================ */
+        function switchTab(tab) {
+            ['today', 'calendar', 'stats'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tab) {
+                    btn.className = 'py-2.5 px-3 font-mono text-xs font-bold uppercase flex items-center justify-center gap-2 bg-neon nb-press-sm';
+                } else {
+                    btn.className = 'py-2.5 px-3 font-mono text-xs font-bold uppercase flex items-center justify-center gap-2 bg-surface nb-press-sm';
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            renderAll();
+        }
+
+        function selectTargetDays(n) {
+            const val = Math.max(1, Math.min(7, parseInt(n, 10) || 7));
+            document.getElementById('habit-target-input').value = val;
+
+            [7, 6, 5, 4].forEach(preset => {
+                const btn = document.getElementById(`target-btn-${preset}`);
+                if (btn) {
+                    btn.className = `py-2 px-1 font-mono text-xs font-bold uppercase nb-press-sm ${
+                        val === preset ? 'bg-neon text-ink' : 'bg-cream text-ink'
+                    }`;
+                }
+            });
+
+            const rest = 7 - val;
+            const pill = document.getElementById('target-helper-pill');
+            const desc = document.getElementById('exception-rule-desc');
+
+            if (rest === 0) {
+                pill.textContent = 'STRICT DAILY (0 REST DAYS)';
+                desc.textContent = 'RULE: Must be completed 7 out of 7 days every week. No rest-day buffer.';
+            } else {
+                pill.textContent = `${rest} REST DAY${rest > 1 ? 'S' : ''} / WK ALLOWED`;
+                desc.textContent = `RULE: Complete ${val} out of 7 days per week. Taking up to ${rest} rest day${rest > 1 ? 's' : ''} per week will NOT break your streak.`;
+            }
+        }
+
+        function stepTargetDays(delta) {
+            const current = parseInt(document.getElementById('habit-target-input').value, 10) || 7;
+            selectTargetDays(current + delta);
+        }
+
+        function openHabitModal(editId = null) {
+            const modal = document.getElementById('habit-modal');
+            const heading = document.getElementById('habit-modal-heading');
+            const idInput = document.getElementById('habit-id-input');
+            const titleInput = document.getElementById('habit-title-input');
+            const catInput = document.getElementById('habit-category-input');
+            const noteInput = document.getElementById('habit-note-input');
+
+            if (editId) {
+                const h = appState.habits.find(item => item.id === editId);
+                if (!h) return;
+                heading.textContent = 'EDIT TASK & EXCEPTION RULE';
+                idInput.value = h.id;
+                titleInput.value = h.title;
+                catInput.value = h.category || 'TRAINING';
+                noteInput.value = h.note || '';
+                selectTargetDays(h.targetDaysPerWeek || 7);
+                const r = document.querySelector(`input[name="habit-priority"][value="${h.priority}"]`);
+                if (r) r.checked = true;
+            } else {
+                heading.textContent = 'NEW DAILY TASK';
+                idInput.value = '';
+                titleInput.value = '';
+                catInput.value = 'TRAINING';
+                noteInput.value = '';
+                selectTargetDays(6); // Default to 6/7 (1 rest day exception) for convenience
+                document.querySelector('input[name="habit-priority"][value="High Priority"]').checked = true;
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => titleInput.focus(), 80);
+        }
+
+        function closeHabitModal() {
+            const modal = document.getElementById('habit-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveHabitForm(e) {
+            e.preventDefault();
+            const id = document.getElementById('habit-id-input').value;
+            const title = document.getElementById('habit-title-input').value.trim();
+            const category = (document.getElementById('habit-category-input').value.trim() || 'GENERAL').toUpperCase();
+            const note = document.getElementById('habit-note-input').value.trim();
+            const targetDaysPerWeek = parseInt(document.getElementById('habit-target-input').value, 10) || 7;
+            const priority = document.querySelector('input[name="habit-priority"]:checked').value;
+
+            if (!title) return;
+
+            if (id) {
+                const existing = appState.habits.find(h => h.id === id);
+                if (existing) {
+                    existing.title = title;
+                    existing.category = category;
+                    existing.note = note;
+                    existing.targetDaysPerWeek = targetDaysPerWeek;
+                    existing.priority = priority;
+                    showToast(`UPDATED: ${title} (${targetDaysPerWeek}/7 WK)`);
+                }
+            } else {
+                appState.habits.push({
+                    id: 'hab_' + Date.now(),
+                    title,
+                    priority,
+                    category,
+                    targetDaysPerWeek,
+                    note,
+                    createdAt: getTodayStr(),
+                    history: {}
+                });
+                showToast(`CREATED: ${title} (${targetDaysPerWeek}/7 WK)`);
+            }
+
+            saveState();
+            closeHabitModal();
+            renderAll();
+        }
+
+        function deleteHabit(habitId) {
+            appState.habits = appState.habits.filter(h => h.id !== habitId);
+            saveState();
+            renderAll();
+            showToast('TASK REMOVED');
+        }
+
+        function toggleSound() {
+            appState.soundEnabled = !appState.soundEnabled;
+            updateSoundIcon();
+            saveState();
+            if (appState.soundEnabled) playAudioCue('check');
+        }
+
+        function updateSoundIcon() {
+            const btn = document.getElementById('sound-btn');
+            const svg = document.getElementById('sound-svg');
+            if (appState.soundEnabled) {
+                btn.className = 'w-10 h-10 bg-neon nb-press-sm flex items-center justify-center';
+                svg.innerHTML = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#000000"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>`;
+            } else {
+                btn.className = 'w-10 h-10 bg-surface nb-press-sm flex items-center justify-center';
+                svg.innerHTML = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#000000"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>`;
+            }
+        }
+
+        function openDataModal() {
+            const m = document.getElementById('data-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeDataModal() {
+            const m = document.getElementById('data-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function exportBackupJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
+            const a = document.createElement('a');
+            a.setAttribute('href', dataStr);
+            a.setAttribute('download', `habitos-backup-${getTodayStr()}.json`);
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast('JSON BACKUP EXPORTED');
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && Array.isArray(parsed.habits)) {
+                        appState = {
+                            soundEnabled: parsed.soundEnabled !== false,
+                            habits: parsed.habits.map(normalizeHabit)
+                        };
+                        saveState();
+                        closeDataModal();
+                        renderAll();
+                        showToast('BACKUP RESTORED');
+                    } else {
+                        showToast('INVALID BACKUP FILE');
+                    }
+                } catch (err) {
+                    showToast('ERROR READING JSON');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function loadDemoData() {
+            appState = createDemoState();
+            saveState();
+            closeDataModal();
+            renderAll();
+            showToast('DEMO TASKS & EXCEPTIONS LOADED');
+        }
+
+        function clearAllHabits() {
+            appState.habits = [];
+            saveState();
+            closeDataModal();
+            renderAll();
+            showToast('ALL DATA WIPED');
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        window.onload = function() {
+            loadState();
+            renderAll();
+        };
+    </script>
+</body>
+</html>
